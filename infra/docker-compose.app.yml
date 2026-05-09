@@ -1,0 +1,244 @@
+name: aura-local
+
+services:
+  m2-cache:
+    image: alpine:3.20
+    command: ["sh","-c","echo m2 cache volume ready"]
+    volumes:
+      - m2_cache:/root/.m2
+
+  catalog-projector:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aura
+      SPRING_DATASOURCE_USERNAME: aura
+      SPRING_DATASOURCE_PASSWORD: aura
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/catalog-projector","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - postgres
+      - zipkin
+    ports:
+      - "8083:8083"
+    mem_limit: 600m
+
+  conflict-detector:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aura
+      SPRING_DATASOURCE_USERNAME: aura
+      SPRING_DATASOURCE_PASSWORD: aura
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/conflict-detector","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - postgres
+      - zipkin
+      - catalog-projector
+    ports:
+      - "8084:8084"
+    mem_limit: 600m
+
+  mediator-service:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/aura
+      SPRING_DATASOURCE_USERNAME: aura
+      SPRING_DATASOURCE_PASSWORD: aura
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROJECTOR_BASE_URL: http://catalog-projector:8083
+      AURA_JUDGE_MODEL: llama3:8b
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m
+    command: ["mvn","-q","-pl","services/mediator-service","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - postgres
+      - zipkin
+      - ollama
+      - catalog-projector
+    ports:
+      - "8085:8085"
+    mem_limit: 800m
+
+  agent-profit:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROJECTOR_BASE_URL: http://catalog-projector:8083
+      AURA_AGENT_MODEL: phi3:mini
+      AURA_AGENT_USE_LLM: "false"
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/agent-profit","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+      - ollama
+      - catalog-projector
+    ports:
+      - "8086:8086"
+    mem_limit: 600m
+
+  agent-cx:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROJECTOR_BASE_URL: http://catalog-projector:8083
+      AURA_AGENT_MODEL: phi3:mini
+      AURA_AGENT_USE_LLM: "false"
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/agent-cx","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+      - ollama
+      - catalog-projector
+    ports:
+      - "8087:8087"
+    mem_limit: 600m
+
+  agent-ops:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROJECTOR_BASE_URL: http://catalog-projector:8083
+      AURA_AGENT_MODEL: phi3:mini
+      AURA_AGENT_USE_LLM: "false"
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/agent-ops","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+      - ollama
+      - catalog-projector
+    ports:
+      - "8088:8088"
+    mem_limit: 600m
+
+  agent-compliance:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      OLLAMA_BASE_URL: http://ollama:11434
+      PROJECTOR_BASE_URL: http://catalog-projector:8083
+      AURA_AGENT_MODEL: phi3:mini
+      AURA_AGENT_USE_LLM: "false"
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    command: ["mvn","-q","-pl","services/agent-compliance","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+      - ollama
+      - catalog-projector
+    ports:
+      - "8089:8089"
+    mem_limit: 600m
+
+  orchestrator:
+    build:
+      context: ../orchestrator
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      MEDIATOR_URL: http://mediator-service:8085/judge
+    depends_on:
+      - redpanda
+      - mediator-service
+    mem_limit: 256m
+
+  pricing-service:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx256m
+    command: ["mvn","-q","-pl","services/pricing-service","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+    ports:
+      - "8081:8081"
+    mem_limit: 450m
+
+  inventory-service:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx256m
+    command: ["mvn","-q","-pl","services/inventory-service","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+    ports:
+      - "8082:8082"
+    mem_limit: 450m
+
+  shipping-service:
+    image: maven:3.9-eclipse-temurin-21
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:rw
+      - m2_cache:/root/.m2
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx256m
+    command: ["mvn","-q","-pl","services/shipping-service","-am","spring-boot:run"]
+    depends_on:
+      - redpanda
+      - zipkin
+    ports:
+      - "8090:8090"
+    mem_limit: 450m
+
+volumes:
+  m2_cache: {}

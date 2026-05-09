@@ -1,0 +1,37 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: mediator-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/aura}
+    username: ${SPRING_DATASOURCE_USERNAME:aura}
+    password: ${SPRING_DATASOURCE_PASSWORD:aura}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${AURA_JUDGE_MODEL:llama3:8b}
+          temperature: 0.1
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
+
+aura:
+  projector:
+    baseUrl: ${PROJECTOR_BASE_URL:http://localhost:8083}
+
